@@ -7,6 +7,7 @@ import { SignInButton, UserButton } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemeToggle } from "@/components/lendloop/theme-toggle";
 import { useStoreUser } from "@/components/lendloop/use-store-user";
 import { cn } from "@/lib/utils";
 
@@ -53,11 +54,12 @@ function Header({ ready }: { ready: boolean }) {
 
   return (
     <header className="border-b">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
         <Link href="/" className="font-semibold tracking-tight">
           LendLoop
         </Link>
-        <nav className="flex flex-1 gap-1 overflow-x-auto text-sm">
+        {/* On phones the links get their own row below the logo. */}
+        <nav className="order-last flex w-full gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto sm:flex-1">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -71,7 +73,10 @@ function Header({ ready }: { ready: boolean }) {
             </Link>
           ))}
         </nav>
-        <UserButton />
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <UserButton />
+        </div>
       </div>
     </header>
   );

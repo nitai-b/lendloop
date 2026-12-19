@@ -83,18 +83,20 @@ export default function ToolsPage() {
                   {tool.owner.trustedLender && <TrustedBadge />}
                 </p>
               </CardContent>
-              <CardFooter className="gap-2">
-                {!tool.isMine && (
-                  <Button size="sm" onClick={() => setRequesting(tool)}>
-                    Request to borrow
-                  </Button>
-                )}
-                {me?.role === "admin" && (
-                  <Button size="sm" variant="destructive" onClick={() => remove(tool._id, tool.name)}>
-                    Remove
-                  </Button>
-                )}
-              </CardFooter>
+              {(!tool.isMine || me?.role === "admin") && (
+                <CardFooter className="gap-2">
+                  {!tool.isMine && (
+                    <Button size="sm" onClick={() => setRequesting(tool)}>
+                      Request to borrow
+                    </Button>
+                  )}
+                  {me?.role === "admin" && (
+                    <Button size="sm" variant="destructive" onClick={() => remove(tool._id, tool.name)}>
+                      Remove
+                    </Button>
+                  )}
+                </CardFooter>
+              )}
             </Card>
           ))}
         </div>

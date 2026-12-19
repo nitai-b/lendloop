@@ -18,6 +18,8 @@ const ACTIVITY_LABEL: Record<string, string> = {
   workflow_failed: "Automation failed",
 };
 
+const CHANNEL_LABEL: Record<string, string> = { discord: "Discord", email: "email" };
+
 const CHANNEL_ICON = { discord: MessageSquareIcon, email: MailIcon, log: BellIcon } as const;
 
 /** Recent automation activity on a loan, e.g. "Reminder sent 2 days ago". */
@@ -38,7 +40,7 @@ export function ActivityList({ loan }: { loan: LoanView }) {
           <li key={i} className={`flex items-center gap-1.5 ${failed ? "text-destructive" : ""}`}>
             <Icon className="size-3.5" />
             {ACTIVITY_LABEL[a.kind]}
-            {a.channel && a.channel !== "log" ? ` via ${a.channel}` : ""} {relative(a.occurredAt)}
+            {a.channel && a.channel !== "log" ? ` via ${CHANNEL_LABEL[a.channel]}` : ""} {relative(a.occurredAt)}
           </li>
         );
       })}

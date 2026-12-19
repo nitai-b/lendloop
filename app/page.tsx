@@ -3,17 +3,21 @@ import Link from "next/link";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { PublicToolList } from "@/components/lendloop/public-tool-list";
+import { ThemeToggle } from "@/components/lendloop/theme-toggle";
 
 export default function Home() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
         <span className="font-semibold tracking-tight">LendLoop</span>
-        <Suspense>
-          <Show when="signed-in">
-            <UserButton />
-          </Show>
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Suspense>
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
+          </Suspense>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-4 py-16">
