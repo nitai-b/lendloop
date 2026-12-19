@@ -1,0 +1,208 @@
+{
+  "id": "lendloopErrorHandler",
+  "name": "LendLoop: error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Runs when another LendLoop workflow fails\nAlerts Discord and records the failure in Convex for the Admin page. Only the workflow and step names are shared, because error messages can contain personal data or URLs. Full details stay in n8n's execution log.",
+        "width": 1320,
+        "height": 460
+      },
+      "id": "1934665a-3a39-57b9-8071-00d438875581",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f1f75984-1c4a-5236-aaa2-ac418efe0d04",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { workflow, execution } = $input.first().json;\nconst step = execution?.lastNodeExecuted ?? 'trigger';\nconst id = String(execution?.id ?? `trigger-${Date.now()}`);\nreturn [{ json: { id, detail: `${workflow.name} failed at \"${step}\"`, text: `⚠️ ${workflow.name} failed at \"${step}\" (n8n execution ${id}).` } }];\n"
+      },
+      "id": "023ac206-2c83-51a8-b6fa-14a580246449",
+      "name": "Summarise failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "829215f3-4c30-5476-b398-7afa3f354ade",
+      "name": "Alert on Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "lendloopDiscord",
+          "name": "LendLoop: Discord webhook"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const { id, detail } = $('Summarise failure').first().json;\nconst timestamp = Math.floor(Date.now() / 1000).toString();\nconst body = JSON.stringify({ idempotencyKey: `error:${id}`, kind: 'workflow_failed', detail, n8nExecutionId: id });\nreturn [{ json: { timestamp, body, canonical: `${timestamp}.POST./n8n/activity.${body}` } }];\n"
+      },
+      "id": "3fa94d65-7226-5590-8160-342006b4b4a6",
+      "name": "Build record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.canonical }}",
+        "dataPropertyName": "mac",
+        "encoding": "hex"
+      },
+      "id": "bb4ea936-7cf5-5b46-a48b-b001373bf7d7",
+      "name": "Sign write-back",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        860,
+        0
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "lendloopSignConvex",
+          "name": "LendLoop: sign requests to Convex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3211/n8n/activity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "x-lendloop-signature",
+              "value": "=v1={{ $json.mac }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "9594afc8-1e95-524c-8eb4-eb244bc9574b",
+      "name": "Save failure in Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Summarise failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise failure": {
+      "main": [
+        [
+          {
+            "node": "Alert on Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert on Discord": {
+      "main": [
+        [
+          {
+            "node": "Build record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build record": {
+      "main": [
+        [
+          {
+            "node": "Sign write-back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign write-back": {
+      "main": [
+        [
+          {
+            "node": "Save failure in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "active": false,
+  "pinData": {}
+}
