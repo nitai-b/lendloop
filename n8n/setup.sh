@@ -20,9 +20,20 @@ restart_n8n() { ${N8N_RESTART:-docker compose restart n8n}; }
 die() { echo "Error: $*" >&2; exit 1; }
 # Reads KEY from a .env file without executing the file.
 read_env() { { grep -E "^$2=" "$1" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed -E "s/^[\"']//; s/[\"'][[:space:]]*\$//"; }
+# Waits up to a minute for n8n, then prints its settings. While starting, n8n
+# answers every URL with "200 n8n is starting up", so the status isn't enough.
+n8n_settings() {
+  local body
+  for _ in $(seq 60); do
+    body=$(curl -fsS "$N8N_URL/rest/settings" 2>/dev/null) || body=
+    case "$body" in *showSetupOnFirstLoad*) echo "$body"; return ;; esac
+    sleep 1
+  done
+  return 1
+}
 
 [ -f "$ENV_FILE" ] || die "$ENV_FILE not found. Copy .env.example to .env and fill it in."
-settings=$(curl -fsS "$N8N_URL/rest/settings") || die "n8n isn't reachable at $N8N_URL. Run: docker compose up -d"
+settings=$(n8n_settings) || die "n8n isn't reachable at $N8N_URL. Run: docker compose up -d"
 case "$settings" in *'"showSetupOnFirstLoad":true'*) die "Create the n8n owner account at $N8N_URL first, then run this again." ;; esac
 
 for key in CONVEX_TO_N8N_SECRET N8N_TO_CONVEX_SECRET; do
@@ -69,5 +80,5 @@ done
 
 echo "Restarting n8n so the published workflows take effect..."
 restart_n8n >/dev/null
-for _ in $(seq 60); do curl -fsS "$N8N_URL/healthz" >/dev/null 2>&1 && break; sleep 1; done
+n8n_settings >/dev/null || die "n8n didn't come back after the restart. See: docker compose logs n8n"
 echo "Done. Workflows: $N8N_URL   Test inbox: http://localhost:8025"

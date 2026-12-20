@@ -24,6 +24,8 @@ cp .env.example .env.local      # add your two Clerk API keys
 npx convex dev                  # leave this running; it creates a local Convex
 ```
 
+When Convex asks, choose **Start without an account (run Convex locally)**, then confirm.
+
 In the Clerk dashboard:
 
 1. Activate the [Convex integration](https://dashboard.clerk.com/apps/setup/convex) and copy the **Frontend API URL**.
